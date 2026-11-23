@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
-import { CoachBanner } from "@/components/CoachBear";
-import { SparklesIcon } from "@/components/Icons";
-import { loginAction } from "@/lib/actions";
-import { authenticationConfigured } from "@/lib/config";
-import { safeReturnTo } from "@/lib/authValidation";
-import { SubmitButton } from "@/components/SubmitButton";
+import { auth } from "@/features/integration/auth";
+import { CoachBanner } from "@/features/integration/components/CoachBear";
+import { SparklesIcon } from "@/features/integration/components/Icons";
+import { loginAction } from "@/features/integration/lib/actions";
+import { authenticationConfigured } from "@/features/integration/lib/config";
+import { safeReturnTo } from "@/features/integration/lib/authValidation";
+import { SubmitButton } from "@/features/integration/components/SubmitButton";
 
 type Props = {
   searchParams: Promise<{ error?: string; notice?: string; next?: string }>;

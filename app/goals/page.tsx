@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Calculator } from "@/components/Calculator";
-import { CoachBanner } from "@/components/CoachBear";
-import { TargetIcon } from "@/components/Icons";
-import { getGoalsCoachComment } from "@/lib/coachTips";
-import { goals } from "@/lib/macroCalculator";
-import { getMacroRecords } from "@/lib/macroRecords";
-import { getCurrentUser } from "@/lib/session";
+import { Calculator } from "@/features/personal-goals/components/Calculator";
+import { CoachBanner } from "@/features/integration/components/CoachBear";
+import { TargetIcon } from "@/features/integration/components/Icons";
+import { getGoalsCoachComment } from "@/features/integration/lib/coachTips";
+import { goals } from "@/features/personal-goals/lib/macroCalculator";
+import { getMacroRecords } from "@/features/personal-goals/lib/macroRecords";
+import { getCurrentUser } from "@/features/integration/lib/session";
 
 type Props = { searchParams: Promise<{ error?: string; notice?: string }> };
 export const metadata = { title: "목표 설정" };

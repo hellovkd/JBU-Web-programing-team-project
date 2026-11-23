@@ -1,4 +1,4 @@
-import { searchPublicFoodBrands, withFoodSearchAuth } from "@/lib/foodNutritionApi";
+import { searchPublicFoodBrands, withFoodSearchAuth } from "@/features/nutrition-tracking/lib/foodNutritionApi";
 
 export const runtime = "nodejs";
 

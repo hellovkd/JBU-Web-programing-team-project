@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
-import { registerAction } from "@/lib/actions";
-import { authenticationConfigured } from "@/lib/config";
-import { SparklesIcon } from "@/components/Icons";
-import { SubmitButton } from "@/components/SubmitButton";
-import { BodyFields } from "@/components/BodyFields";
-import { RegisterConversation } from "@/components/RegisterConversation";
+import { auth } from "@/features/integration/auth";
+import { registerAction } from "@/features/integration/lib/actions";
+import { authenticationConfigured } from "@/features/integration/lib/config";
+import { SparklesIcon } from "@/features/integration/components/Icons";
+import { SubmitButton } from "@/features/integration/components/SubmitButton";
+import { BodyFields } from "@/features/personal-goals/components/BodyFields";
+import { RegisterConversation } from "@/features/integration/components/RegisterConversation";
 
 type Props = { searchParams: Promise<{ error?: string }> };
 export const metadata = { title: "회원가입" };

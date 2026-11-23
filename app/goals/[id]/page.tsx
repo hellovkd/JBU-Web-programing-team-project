@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { MacroResult } from "@/components/MacroResult";
-import { activityLevels, calculateMacros, goals } from "@/lib/macroCalculator";
-import { getMacroRecord } from "@/lib/macroRecords";
-import { getCurrentUser } from "@/lib/session";
+import { MacroResult } from "@/features/personal-goals/components/MacroResult";
+import { activityLevels, calculateMacros, goals } from "@/features/personal-goals/lib/macroCalculator";
+import { getMacroRecord } from "@/features/personal-goals/lib/macroRecords";
+import { getCurrentUser } from "@/features/integration/lib/session";
 
 type Props = { params: Promise<{ id: string }> };
 export const metadata = { title: "계산 결과" };

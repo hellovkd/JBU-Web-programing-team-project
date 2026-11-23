@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CoachHeroCard } from "@/components/CoachBear";
+import { CoachHeroCard } from "@/features/integration/components/CoachBear";
 import {
   ArrowUpRightIcon,
   ChartBarIcon,
   MealsIcon,
   ScaleIcon,
-} from "@/components/Icons";
-import { MealSuggestions } from "@/components/MealSuggestions";
-import { getDashboardCoachBriefing } from "@/lib/coachTips";
-import { getFavoriteFoods } from "@/lib/favoriteFoods";
-import { goals } from "@/lib/macroCalculator";
-import { getMacroRecords, resolveUserTarget } from "@/lib/macroRecords";
+} from "@/features/integration/components/Icons";
+import { MealSuggestions } from "@/features/food-recommendations/components/MealSuggestions";
+import { getDashboardCoachBriefing } from "@/features/integration/lib/coachTips";
+import { getFavoriteFoods } from "@/features/nutrition-tracking/lib/favoriteFoods";
+import { goals } from "@/features/personal-goals/lib/macroCalculator";
+import { getMacroRecords, resolveUserTarget } from "@/features/personal-goals/lib/macroRecords";
 import {
   axisCeiling,
   formatNumber as format,
@@ -19,9 +19,9 @@ import {
   formatWeekday,
   getTodayDate,
   sumNutrition,
-} from "@/lib/mealNutrition";
-import { getMealStatsBundle } from "@/lib/mealStats";
-import { getCurrentUser } from "@/lib/session";
+} from "@/features/nutrition-tracking/lib/mealNutrition";
+import { getMealStatsBundle } from "@/features/meal-management/lib/mealStats";
+import { getCurrentUser } from "@/features/integration/lib/session";
 
 export const metadata = { title: "대시보드" };
 export const dynamic = "force-dynamic";

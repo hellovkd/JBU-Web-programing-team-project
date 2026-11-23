@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Noto_Sans_KR, Outfit } from "next/font/google";
-import { CoachFloatingWidget } from "@/components/CoachBear";
-import { SiteHeader } from "@/components/SiteHeader";
+import { CoachFloatingWidget } from "@/features/integration/components/CoachBear";
+import { SiteHeader } from "@/features/integration/components/SiteHeader";
 import "./globals.css";
 
 const outfit = Outfit({

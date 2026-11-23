@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, MealsIcon } from "@/components/Icons";
-import { MealForm } from "@/components/MealForm";
-import { MealSets, SaveMealSetForm } from "@/components/MealSets";
-import { MealSuggestions } from "@/components/MealSuggestions";
-import { getCurrentUser } from "@/lib/session";
-import { getMealRecords } from "@/lib/meals";
-import { getFavoriteFoods } from "@/lib/favoriteFoods";
-import { getMacroRecords, resolveUserTarget } from "@/lib/macroRecords";
-import { getMealSets } from "@/lib/mealSets";
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, MealsIcon } from "@/features/integration/components/Icons";
+import { MealForm } from "@/features/nutrition-tracking/components/MealForm";
+import { MealSets, SaveMealSetForm } from "@/features/meal-management/components/MealSets";
+import { MealSuggestions } from "@/features/food-recommendations/components/MealSuggestions";
+import { getCurrentUser } from "@/features/integration/lib/session";
+import { getMealRecords } from "@/features/meal-management/lib/meals";
+import { getFavoriteFoods } from "@/features/nutrition-tracking/lib/favoriteFoods";
+import { getMacroRecords, resolveUserTarget } from "@/features/personal-goals/lib/macroRecords";
+import { getMealSets } from "@/features/meal-management/lib/mealSets";
 import {
   foodUnits,
   formatNumber,
@@ -18,7 +18,7 @@ import {
   isValidMealDate,
   mealTypes,
   sumNutrition,
-} from "@/lib/mealNutrition";
+} from "@/features/nutrition-tracking/lib/mealNutrition";
 
 type Props = {
   searchParams: Promise<{

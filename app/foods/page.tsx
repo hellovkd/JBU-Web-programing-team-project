@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import { FoodRegistration } from "@/components/FoodRegistration";
-import { FoodsIcon } from "@/components/Icons";
-import { getCurrentUser } from "@/lib/session";
-import { getFavoriteFoods } from "@/lib/favoriteFoods";
-import { foodUnits, formatNumber, nutrientFields } from "@/lib/mealNutrition";
+import { FoodRegistration } from "@/features/nutrition-tracking/components/FoodRegistration";
+import { FoodsIcon } from "@/features/integration/components/Icons";
+import { getCurrentUser } from "@/features/integration/lib/session";
+import { getFavoriteFoods } from "@/features/nutrition-tracking/lib/favoriteFoods";
+import { foodUnits, formatNumber, nutrientFields } from "@/features/nutrition-tracking/lib/mealNutrition";
 
 type Props = { searchParams: Promise<{ error?: string; notice?: string; q?: string }> };
 export const metadata = { title: "내 음식" };

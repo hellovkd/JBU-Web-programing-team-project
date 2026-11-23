@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, StatsIcon } from "@/components/Icons";
-import { MealStats } from "@/components/MealStats";
-import { getMacroRecords, resolveUserTarget } from "@/lib/macroRecords";
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, StatsIcon } from "@/features/integration/components/Icons";
+import { MealStats } from "@/features/meal-management/components/MealStats";
+import { getMacroRecords, resolveUserTarget } from "@/features/personal-goals/lib/macroRecords";
 import {
   getNextMealDate,
   getPreviousMealDate,
@@ -10,9 +10,9 @@ import {
   isValidMealDate,
   nutrientFields,
   type Nutrients,
-} from "@/lib/mealNutrition";
-import { getMealStatsBundle, type MealStatDays } from "@/lib/mealStats";
-import { getCurrentUser } from "@/lib/session";
+} from "@/features/nutrition-tracking/lib/mealNutrition";
+import { getMealStatsBundle, type MealStatDays } from "@/features/meal-management/lib/mealStats";
+import { getCurrentUser } from "@/features/integration/lib/session";
 
 type Props = {
   searchParams: Promise<{ days?: string; metric?: string; date?: string }>;
