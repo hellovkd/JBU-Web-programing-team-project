@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  AwardIcon,
   FlameIcon,
   MessageCircleIcon,
   RefreshCwIcon,
@@ -12,6 +13,7 @@ import {
   TargetIcon,
   XIcon,
 } from "@/features/integration/components/Icons";
+import type { AchievementSummary } from "@/features/achievements/lib/achievements";
 import {
   AnimatedCircularProgressBar,
   DotPattern,
@@ -33,6 +35,11 @@ export type HeroCalorieSummary = {
   recordedDays7: number;
 };
 
+export type HeroAchievementSummary = Pick<
+  AchievementSummary,
+  "currentStreak" | "unlockedCount" | "totalBadges" | "loggedToday" | "celebrationHeadline"
+>;
+
 /** 대시보드 최상단 딥 포레스트 곰 코치 브리핑 & 달성률 히어로 스테이지 */
 export function CoachHeroCard({
   headline,
@@ -40,12 +47,14 @@ export function CoachHeroCard({
   tag,
   goalBadge,
   calorieSummary,
+  achievementSummary,
 }: {
   headline: string;
   message: string;
   tag: string;
   goalBadge?: string;
   calorieSummary?: HeroCalorieSummary;
+  achievementSummary?: HeroAchievementSummary;
 }) {
   const [tipIndex, setTipIndex] = useState(0);
   const tip = COACH_TIPS[tipIndex % COACH_TIPS.length];
@@ -83,10 +92,31 @@ export function CoachHeroCard({
             </span>
             <span className="coach-tag-pill">{tag}</span>
             {goalBadge ? <span className="coach-goal-pill">{goalBadge}</span> : null}
+            {achievementSummary ? (
+              <span className="coach-hero-streak-pill">
+                <FlameIcon size={13} />
+                <span>
+                  {achievementSummary.currentStreak > 0
+                    ? `${achievementSummary.currentStreak}일 연속 기록`
+                    : "오늘 첫 스트릭 시작"}
+                </span>
+              </span>
+            ) : null}
+            {achievementSummary ? (
+              <span className="coach-hero-badge-pill">
+                <AwardIcon size={13} />
+                <span>
+                  배지 {achievementSummary.unlockedCount}/{achievementSummary.totalBadges}
+                </span>
+              </span>
+            ) : null}
           </div>
 
           <h1 className="coach-hero-headline">{headline}</h1>
           <p className="coach-hero-message">{message}</p>
+          {achievementSummary?.celebrationHeadline ? (
+            <p className="coach-hero-streak-note">{achievementSummary.celebrationHeadline}</p>
+          ) : null}
 
           <div className="coach-hero-actions">
             <Link href="/meals" className="hero-cta-primary">

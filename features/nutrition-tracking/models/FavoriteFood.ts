@@ -33,6 +33,8 @@ const favoriteFoodSchema = new Schema(
     // g·ml 외에도 한 개와 1회분의 표시값을 그대로 저장할 수 있습니다.
     unit: { type: String, enum: ["g", "ml", "piece", "serving"], required: true },
     nutrients: { type: nutrientsSchema, required: true },
+    isRecipe: { type: Boolean, default: false },
+    recipeSummary: { type: String, trim: true, maxlength: 200, default: "" },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

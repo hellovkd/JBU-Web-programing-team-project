@@ -1,8 +1,16 @@
 import { Types } from "mongoose";
+import { getDailyLogsInRange } from "@/features/daily-log/lib/dailyLogs";
 import { connectDB } from "@/features/integration/lib/mongodb";
 import { getMealRecords, type SavedMealRecord } from "@/features/meal-management/lib/meals";
-import { isValidMealDate, mealTypes, sumNutrition, type Nutrients } from "@/features/nutrition-tracking/lib/mealNutrition";
+import {
+  getTodayDate,
+  isValidMealDate,
+  mealTypes,
+  sumNutrition,
+  type Nutrients,
+} from "@/features/nutrition-tracking/lib/mealNutrition";
 import { MealRecord } from "@/features/meal-management/models/MealRecord";
+import { MacroRecord } from "@/features/personal-goals/models/MacroRecord";
 
 export type MealStatDays = 1 | 7 | 30;
 
@@ -12,6 +20,9 @@ export type MealStatEntry = {
   date: string;
   nutrients: Nutrients | null;
   count: number;
+  waterMl: number | null;
+  waterGoalMl: number | null;
+  weight: number | null;
 };
 
 type MealTypeBreakdown = {
@@ -51,7 +62,7 @@ export async function getMealStatsBundle(
 
   await connectDB();
   // 저장된 끼니별 섭취량을 원본 정밀도로 합산하고 선택한 기간의 본인 자료만 읽습니다.
-  const [results, dayRecords] = await Promise.all([
+  const [results, dayRecords, dailyLogsMap, macroDocs] = await Promise.all([
     MealRecord.aggregate<DailyTotals>([
       { $match: { userId: new Types.ObjectId(userId), date: { $gte: startDate, $lte: anchorDate } } },
       {
@@ -66,7 +77,22 @@ export async function getMealStatsBundle(
       },
     ]),
     getMealRecords(userId, anchorDate),
+    getDailyLogsInRange(userId, startDate, anchorDate),
+    MacroRecord.find({ userId })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .select({ weight: 1, createdAt: 1 })
+      .lean(),
   ]);
+
+  const macroWeightByDate = new Map<string, number>();
+  for (const doc of macroDocs) {
+    if (typeof doc.weight !== "number" || !Number.isFinite(doc.weight)) continue;
+    const dateKey = getTodayDate(doc.createdAt instanceof Date ? doc.createdAt : new Date(doc.createdAt));
+    if (!macroWeightByDate.has(dateKey)) {
+      macroWeightByDate.set(dateKey, doc.weight);
+    }
+  }
 
   const totalsMap = new Map(
     results.map(({ _id, count, calories, carbs, protein, fat }) => [
@@ -78,9 +104,16 @@ export async function getMealStatsBundle(
   // 기록이 없는 날짜는 null로 남겨 실제 섭취량이 0인 날짜와 구분합니다.
   const entries: MealStatEntry[] = dates.map((date) => {
     const item = totalsMap.get(date);
-    return item
-      ? { date, nutrients: item.nutrients, count: item.count }
-      : { date, nutrients: null, count: 0 };
+    const dailyLog = dailyLogsMap.get(date);
+    const resolvedWeight = dailyLog?.weight ?? macroWeightByDate.get(date) ?? null;
+    return {
+      date,
+      nutrients: item ? item.nutrients : null,
+      count: item ? item.count : 0,
+      waterMl: dailyLog ? dailyLog.waterMl : null,
+      waterGoalMl: dailyLog ? dailyLog.waterGoalMl : null,
+      weight: resolvedWeight,
+    };
   });
 
   const dayBreakdown: MealTypeBreakdown[] = (Object.entries(mealTypes) as Array<[keyof typeof mealTypes, string]>).map(

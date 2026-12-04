@@ -93,3 +93,110 @@ export async function createMealRecord(
   });
   return toMealRecord(doc as unknown as MealRecordDocument);
 }
+
+export class MealCopyError extends Error {
+  constructor(
+    public code: "copy-input" | "copy-same-date" | "copy-empty" | "copy-limit",
+  ) {
+    super(code);
+  }
+}
+
+export async function copyMealRecordsFromDate(
+  userId: string,
+  sourceDate: string,
+  targetDate: string,
+): Promise<number> {
+  if (!isValidMealDate(sourceDate) || !isValidMealDate(targetDate)) {
+    throw new MealCopyError("copy-input");
+  }
+  if (sourceDate === targetDate) {
+    throw new MealCopyError("copy-same-date");
+  }
+  const sourceRecords = await getMealRecords(userId, sourceDate);
+  if (sourceRecords.length === 0) {
+    throw new MealCopyError("copy-empty");
+  }
+  if (sourceRecords.length > 50) {
+    throw new MealCopyError("copy-limit");
+  }
+
+  const inputs: MealInput[] = [...sourceRecords].reverse().map((record) => ({
+    name: record.name,
+    baseAmount: record.baseAmount,
+    unit: record.unit,
+    nutrients: {
+      calories: record.nutrients.calories,
+      carbs: record.nutrients.carbs,
+      protein: record.nutrients.protein,
+      fat: record.nutrients.fat,
+    },
+    amount: record.amount,
+    mealType: record.mealType,
+    date: targetDate,
+  }));
+
+  if (inputs.some((item) => validateMealInput(item))) {
+    throw new MealCopyError("copy-input");
+  }
+
+  const documents = inputs.map((input) => ({
+    userId,
+    name: input.name.trim(),
+    baseAmount: input.baseAmount,
+    unit: input.unit,
+    nutrients: input.nutrients,
+    amount: input.amount,
+    mealType: input.mealType,
+    date: input.date,
+    totals: calculateMealNutrition(input),
+  }));
+
+  await connectDB();
+  await MealRecordModel.insertMany(documents);
+  return documents.length;
+}
+
+export async function createMealRecordsBatch(
+  userId: string,
+  inputs: MealInput[],
+): Promise<number> {
+  if (inputs.length < 1 || inputs.length > 20) {
+    throw new Error("한 번에 1~20개의 음식만 기록할 수 있습니다.");
+  }
+  for (const input of inputs) {
+    const err = validateMealInput(input);
+    if (err) throw new Error(err);
+  }
+
+  const documents = inputs.map((input) => ({
+    userId,
+    name: input.name.trim(),
+    baseAmount: input.baseAmount,
+    unit: input.unit,
+    nutrients: {
+      calories: input.nutrients.calories,
+      carbs: input.nutrients.carbs,
+      protein: input.nutrients.protein,
+      fat: input.nutrients.fat,
+    },
+    amount: input.amount,
+    mealType: input.mealType,
+    date: input.date,
+    totals: calculateMealNutrition(input),
+  }));
+
+  await connectDB();
+  await MealRecordModel.insertMany(documents);
+  return documents.length;
+}
+
+export async function deleteMealRecord(
+  userId: string,
+  id: string,
+): Promise<boolean> {
+  if (!/^[a-f\d]{24}$/i.test(id)) return false;
+  await connectDB();
+  const result = await MealRecordModel.deleteOne({ _id: id, userId });
+  return result.deletedCount > 0;
+}

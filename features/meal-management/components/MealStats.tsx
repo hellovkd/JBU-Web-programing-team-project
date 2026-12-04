@@ -9,6 +9,9 @@ import {
   CalendarIcon,
   ChartBarIcon,
   CheckCircleIcon,
+  DownloadIcon,
+  DropletsIcon,
+  ScaleIcon,
 } from "@/features/integration/components/Icons";
 import { NumberTicker } from "@/features/integration/components/MagicPrimitives";
 import { getStatsCoachComment } from "@/features/integration/lib/coachTips";
@@ -144,6 +147,31 @@ export function MealStats({ bundle, metric, target, today }: Props) {
     .reverse()
     .filter((entry) => (tableFilter === "recorded" ? entry.nutrients !== null : true));
 
+  const waterEntries = entries.filter((entry) => entry.waterMl !== null && entry.waterMl > 0);
+  const avgWaterMl =
+    waterEntries.length > 0
+      ? waterEntries.reduce((sum, entry) => sum + (entry.waterMl ?? 0), 0) / waterEntries.length
+      : 0;
+  const waterGoalMetCount = waterEntries.filter(
+    (entry) => (entry.waterMl ?? 0) >= (entry.waterGoalMl ?? 2000),
+  ).length;
+
+  const weightEntries = entries.filter((entry) => entry.weight !== null);
+  const firstWeight = weightEntries[0]?.weight ?? null;
+  const lastWeight = weightEntries.at(-1)?.weight ?? null;
+  const weightDelta =
+    firstWeight !== null && lastWeight !== null && weightEntries.length >= 2
+      ? Math.round((lastWeight - firstWeight) * 10) / 10
+      : null;
+  const minWeight = weightEntries.reduce(
+    (min, entry) => Math.min(min, entry.weight ?? Infinity),
+    Infinity,
+  );
+  const maxWeight = weightEntries.reduce(
+    (max, entry) => Math.max(max, entry.weight ?? -Infinity),
+    -Infinity,
+  );
+
   const coachComment = getStatsCoachComment({
     days,
     metricLabel: label,
@@ -190,6 +218,25 @@ export function MealStats({ bundle, metric, target, today }: Props) {
             </Link>
           ))}
         </nav>
+
+        <div className="stats-export-group" aria-label="CSV 내보내기">
+          <a
+            href={`/api/meals/export?days=${days}&date=${anchorDate}&mode=summary`}
+            download
+            className="secondary-button stats-export-btn"
+          >
+            <DownloadIcon size={14} />
+            <span>일별 요약 CSV</span>
+          </a>
+          <a
+            href={`/api/meals/export?days=${days}&date=${anchorDate}&mode=detailed`}
+            download
+            className="secondary-button stats-export-btn"
+          >
+            <DownloadIcon size={14} />
+            <span>상세 식단 CSV</span>
+          </a>
+        </div>
       </div>
 
       {/* 핵심 KPI 카드 */}
@@ -838,6 +885,191 @@ export function MealStats({ bundle, metric, target, today }: Props) {
         </div>
       )}
 
+      {/* 7일 · 30일 모드에서 섭취 칼로리와 체중·수분 흐름 비교 제공 */}
+      {days !== 1 ? (
+        <section className="surface-panel stats-wellness-compare" aria-labelledby="stats-wellness-heading">
+          <div className="section-heading stats-records-header">
+            <div>
+              <h2 id="stats-wellness-heading">섭취 칼로리 vs 체중 · 수분 흐름 비교</h2>
+              <p>
+                {formatShortDate(startDate)} ~ {formatShortDate(anchorDate)} 기간의 일일 체중 변화와 수분 섭취 기록을 함께 확인합니다.
+              </p>
+            </div>
+            <Link href="/dashboard#daily-wellness" className="secondary-button inline-icon-link">
+              <span>오늘 수분·체중 기록</span>
+              <ArrowUpRightIcon size={14} />
+            </Link>
+          </div>
+
+          <dl className="stats-wellness-kpis">
+            <div>
+              <dt>
+                <DropletsIcon size={14} />
+                <span>평균 수분 섭취</span>
+              </dt>
+              <dd>{waterEntries.length > 0 ? `${format(avgWaterMl)} mL` : "—"}</dd>
+              <small>
+                {waterEntries.length > 0
+                  ? `${waterEntries.length}일 기록 · 목표 달성 ${waterGoalMetCount}일`
+                  : "아직 수분 기록이 없어요"}
+              </small>
+            </div>
+            <div>
+              <dt>
+                <ScaleIcon size={14} />
+                <span>체중 변화량</span>
+              </dt>
+              <dd>
+                {weightDelta !== null
+                  ? `${weightDelta > 0 ? `+${weightDelta}` : weightDelta} kg`
+                  : lastWeight !== null
+                    ? `${lastWeight} kg`
+                    : "—"}
+              </dd>
+              <small>
+                {weightEntries.length >= 2
+                  ? `${firstWeight}kg → ${lastWeight}kg (${weightEntries.length}회 기록)`
+                  : weightEntries.length === 1
+                    ? "체중 추이를 보려면 2일 이상 기록하세요"
+                    : "대시보드에서 오늘 체중을 입력해 보세요"}
+              </small>
+            </div>
+            <div>
+              <dt>체중 범위</dt>
+              <dd>
+                {weightEntries.length > 0
+                  ? `${format(minWeight)} ~ ${format(maxWeight)} kg`
+                  : "—"}
+              </dd>
+              <small>목표 설정 변경 이력 포함</small>
+            </div>
+          </dl>
+
+          {weightEntries.length > 0 ? (
+            (() => {
+              const svgW = 860;
+              const svgH = 250;
+              const pad = { top: 28, right: 54, bottom: 42, left: 54 };
+              const plotW = svgW - pad.left - pad.right;
+              const plotH = svgH - pad.top - pad.bottom;
+              const slotW = plotW / entries.length;
+              const barW = Math.max(8, Math.min(34, slotW * 0.45));
+              const calMax = axisCeiling(
+                Math.max(
+                  ...entries.map((entry) => entry.nutrients?.calories ?? 0),
+                  target?.calories ?? 0,
+                  1000,
+                ),
+                1000,
+              );
+              const wMin = Math.floor(minWeight - 1);
+              const wMax = Math.ceil(maxWeight + 1);
+              const wSpan = Math.max(2, wMax - wMin);
+              const weightPts = entries
+                .map((entry, idx) => {
+                  if (entry.weight === null) return null;
+                  return {
+                    date: entry.date,
+                    weight: entry.weight,
+                    x: pad.left + idx * slotW + slotW / 2,
+                    y: pad.top + plotH * (1 - (entry.weight - wMin) / wSpan),
+                  };
+                })
+                .filter((pt): pt is { date: string; weight: number; x: number; y: number } => pt !== null);
+
+              const weightPath = weightPts
+                .map((pt, idx) => `${idx === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+                .join(" ");
+              const labelEvery = days === 30 ? 5 : 1;
+
+              return (
+                <div className="stats-svg-scroll">
+                  <div className="stats-compare-legend">
+                    <span>
+                      <i className="legend-bar" aria-hidden="true" /> 일별 섭취 칼로리 (kcal)
+                    </span>
+                    <span>
+                      <i className="legend-line" aria-hidden="true" /> 체중 추이 (kg)
+                    </span>
+                  </div>
+                  <svg
+                    viewBox={`0 0 ${svgW} ${svgH}`}
+                    className="stats-svg"
+                    role="img"
+                    aria-label={`최근 ${days}일 칼로리 섭취량과 체중 변화 비교 그래프`}
+                  >
+                    {[0, 0.5, 1].map((ratio) => {
+                      const y = pad.top + plotH * (1 - ratio);
+                      const weightTick = wMin + wSpan * ratio;
+                      return (
+                        <g key={ratio}>
+                          <line x1={pad.left} y1={y} x2={svgW - pad.right} y2={y} className="stats-gridline" />
+                          <text x={pad.left - 8} y={y + 4} textAnchor="end" className="stats-axis-text">
+                            {format(calMax * ratio)}
+                          </text>
+                          <text x={svgW - pad.right + 8} y={y + 4} textAnchor="start" className="stats-axis-text stats-weight-axis-text">
+                            {weightTick.toFixed(1)}kg
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {entries.map((entry, idx) => {
+                      const cal = entry.nutrients?.calories ?? null;
+                      const x = pad.left + idx * slotW + (slotW - barW) / 2;
+                      const barH = cal !== null ? Math.max(cal > 0 ? 3 : 2, (cal / calMax) * plotH) : 0;
+                      const y = pad.top + plotH - barH;
+                      const showLabel = idx % labelEvery === 0 || idx === entries.length - 1;
+                      return (
+                        <g key={entry.date}>
+                          {cal !== null ? (
+                            <rect
+                              x={x}
+                              y={y}
+                              width={barW}
+                              height={barH}
+                              rx={4}
+                              className="stats-compare-cal-bar"
+                            />
+                          ) : null}
+                          {showLabel ? (
+                            <text
+                              x={pad.left + idx * slotW + slotW / 2}
+                              y={svgH - 14}
+                              textAnchor="middle"
+                              className="stats-axis-label"
+                            >
+                              {formatShortDate(entry.date)}
+                            </text>
+                          ) : null}
+                        </g>
+                      );
+                    })}
+
+                    {weightPts.length >= 2 ? (
+                      <path d={weightPath} className="stats-compare-weight-line" />
+                    ) : null}
+
+                    {weightPts.map((pt) => (
+                      <g key={pt.date}>
+                        <circle cx={pt.x} cy={pt.y} r={4.5} className="stats-compare-weight-dot" />
+                        <text x={pt.x} y={Math.max(14, pt.y - 9)} textAnchor="middle" className="stats-weight-point-label">
+                          {pt.weight}
+                        </text>
+                      </g>
+                    ))}
+                  </svg>
+                </div>
+              );
+            })()
+          ) : (
+            <p className="field-hint">
+              최근 {days}일 동안 기록된 체중 데이터가 없습니다. 대시보드에서 오늘 체중을 입력하면 칼로리와 체중 변화 그래프가 자동으로 그려집니다.
+            </p>
+          )}
+        </section>
+      ) : null}
+
       {/* 7일 · 30일 모드에서만 날짜별 기록 내역 표 제공 (1일 상세 식단은 식단 기록에서 확인) */}
       {days !== 1 ? (
         <section className="stats-records-section" aria-labelledby="stats-records-heading">
@@ -877,6 +1109,8 @@ export function MealStats({ bundle, metric, target, today }: Props) {
                     <th scope="col">탄수화물 (g)</th>
                     <th scope="col">단백질 (g)</th>
                     <th scope="col">지방 (g)</th>
+                    <th scope="col">수분 (mL)</th>
+                    <th scope="col">체중 (kg)</th>
                     <th scope="col">{label} 상태</th>
                     <th scope="col">바로가기</th>
                   </tr>
@@ -901,6 +1135,8 @@ export function MealStats({ bundle, metric, target, today }: Props) {
                         <td>{entry.nutrients ? format(entry.nutrients.carbs) : "—"}</td>
                         <td>{entry.nutrients ? format(entry.nutrients.protein) : "—"}</td>
                         <td>{entry.nutrients ? format(entry.nutrients.fat) : "—"}</td>
+                        <td>{entry.waterMl !== null && entry.waterMl > 0 ? `${format(entry.waterMl)}` : "—"}</td>
+                        <td>{entry.weight !== null ? `${entry.weight}` : "—"}</td>
                         <td>
                           <span className={`status-badge status-${status.code}`}>{status.label}</span>
                         </td>

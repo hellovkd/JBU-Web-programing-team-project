@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth } from "@/features/integration/auth";
 import { LogOutIcon } from "@/features/integration/components/Icons";
 import { NavLinks } from "@/features/integration/components/NavLinks";
+import { PwaInstallButton } from "@/features/integration/components/PwaInstallButton";
 import { logoutAction } from "@/features/integration/lib/actions";
 import { authenticationConfigured } from "@/features/integration/lib/config";
 
@@ -20,6 +21,7 @@ export async function SiteHeader() {
         {/* 기록 메뉴와 계정 메뉴를 묶어 화면 너비에 맞춰 줄을 바꿉니다. */}
         <NavLinks />
         <nav className="header-account" aria-label="계정 메뉴">
+          <PwaInstallButton />
           {session?.user ? (
             <>
               <span className="account-name">

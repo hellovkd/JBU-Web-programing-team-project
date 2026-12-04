@@ -1,26 +1,35 @@
 import {
   ArrowUpRight,
+  Award,
   Beef,
   Calendar,
   ChartColumnIncreasing,
+  ChefHat,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
+  Copy,
+  Download,
   Droplet,
+  Droplets,
   ExternalLink,
   Flame,
   LayoutDashboard,
   LogOut,
   MessageCircle,
+  Minus,
+  Pencil,
   Plus,
   RefreshCw,
   Salad,
   Scale,
   Search,
   SlidersHorizontal,
+  Smartphone,
   Sparkles,
   Tag,
   Target,
+  Trash2,
   TriangleAlert,
   UtensilsCrossed,
   Wheat,
@@ -101,3 +110,21 @@ export const LogOutIcon = createLucideIcon(LogOut);
 export const ArrowUpRightIcon = createLucideIcon(ArrowUpRight);
 /** 필터·설정 슬라이더 아이콘 */
 export const SlidersIcon = createLucideIcon(SlidersHorizontal);
+/** 성취 배지 아이콘 */
+export const AwardIcon = createLucideIcon(Award);
+/** 레시피 요리사 아이콘 */
+export const ChefHatIcon = createLucideIcon(ChefHat);
+/** 복사 아이콘 */
+export const CopyIcon = createLucideIcon(Copy);
+/** 다운로드 아이콘 */
+export const DownloadIcon = createLucideIcon(Download);
+/** 수분 섭취 물방울 아이콘 */
+export const DropletsIcon = createLucideIcon(Droplets);
+/** 감소 아이콘 */
+export const MinusIcon = createLucideIcon(Minus);
+/** 수정 연필 아이콘 */
+export const PencilIcon = createLucideIcon(Pencil);
+/** 모바일 앱 설치 아이콘 */
+export const SmartphoneIcon = createLucideIcon(Smartphone);
+/** 삭제 휴지통 아이콘 */
+export const TrashIcon = createLucideIcon(Trash2);

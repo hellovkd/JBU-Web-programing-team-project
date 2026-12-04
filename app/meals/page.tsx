@@ -1,10 +1,22 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, MealsIcon } from "@/features/integration/components/Icons";
+import {
+  CalendarIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CopyIcon,
+  MealsIcon,
+  TrashIcon,
+} from "@/features/integration/components/Icons";
 import { MealForm } from "@/features/nutrition-tracking/components/MealForm";
+import { NaturalMealAssistant } from "@/features/nutrition-tracking/components/NaturalMealAssistant";
 import { MealSets, SaveMealSetForm } from "@/features/meal-management/components/MealSets";
 import { MealSuggestions } from "@/features/food-recommendations/components/MealSuggestions";
 import { getCurrentUser } from "@/features/integration/lib/session";
+import {
+  copyDayMealsAction,
+  deleteMealAction,
+} from "@/features/meal-management/lib/mealActions";
 import { getMealRecords } from "@/features/meal-management/lib/meals";
 import { getFavoriteFoods } from "@/features/nutrition-tracking/lib/favoriteFoods";
 import { getMacroRecords, resolveUserTarget } from "@/features/personal-goals/lib/macroRecords";
@@ -12,6 +24,7 @@ import { getMealSets } from "@/features/meal-management/lib/mealSets";
 import {
   foodUnits,
   formatNumber,
+  formatShortDate,
   getNextMealDate,
   getPreviousMealDate,
   getTodayDate,
@@ -34,6 +47,10 @@ export const dynamic = "force-dynamic";
 
 const errors: Record<string, string> = {
   input: "음식 이름, 기준량·단위, 영양정보와 먹은 양을 확인해주세요.",
+  "copy-input": "복사할 날짜와 대상 날짜를 확인해주세요.",
+  "copy-same-date": "같은 날짜로는 식단을 복사할 수 없습니다.",
+  "copy-empty": "선택한 원본 날짜에 복사할 식단 기록이 없습니다.",
+  "copy-limit": "하루 50개를 초과하는 기록은 한 번에 복사할 수 없습니다.",
   "set-input": "세트 이름, 날짜와 끼니를 확인해주세요.",
   "set-empty": "선택한 날짜와 끼니에 저장할 음식 기록이 없습니다.",
   "set-size": "음식이 30개 이하인 구성만 세트로 저장할 수 있습니다.",
@@ -44,6 +61,8 @@ const errors: Record<string, string> = {
 };
 const notices: Record<string, string> = {
   saved: "식단을 저장했습니다.",
+  copied: "선택한 날짜의 식단을 현재 날짜로 복사했습니다.",
+  "meal-deleted": "식단 기록을 삭제했습니다.",
   "set-saved": "식사 세트를 저장했습니다.",
   "set-applied": "선택한 날짜에 세트의 음식을 추가했습니다.",
   "set-deleted": "세트를 삭제했습니다. 식단 기록은 유지됩니다.",
@@ -57,16 +76,17 @@ export default async function MealsPage({ searchParams }: Props) {
   const today = getTodayDate();
   const validDate = typeof query.date === "string" && isValidMealDate(query.date);
   const date = validDate ? query.date! : today;
-  const [records, favorites, calculations, sets] = await Promise.all([
+  const previousDate = getPreviousMealDate(date);
+  const nextDate = getNextMealDate(date);
+  const yesterday = getPreviousMealDate(today);
+
+  const [records, previousDayRecords, favorites, calculations, sets] = await Promise.all([
     getMealRecords(user.id, date),
+    getMealRecords(user.id, previousDate),
     getFavoriteFoods(user.id),
     getMacroRecords(user.id),
     getMealSets(user.id),
   ]);
-
-  const previousDate = getPreviousMealDate(date);
-  const nextDate = getNextMealDate(date);
-  const yesterday = getPreviousMealDate(today);
   const consumed = sumNutrition(records.map((record) => record.totals));
   const { target } = resolveUserTarget(calculations[0], user.bodySpec);
 
@@ -132,6 +152,56 @@ export default async function MealsPage({ searchParams }: Props) {
         favorites={favorites}
         hasMealRecords={records.length > 0}
       />
+
+      <section className="surface-panel meal-copy-toolbar" aria-label="이전 식단 빠르게 복사">
+        <div className="meal-copy-info">
+          <CopyIcon size={16} />
+          <div>
+            <strong>이전 식단 통째로 가져오기</strong>
+            <span>루틴 식단을 먹고 있다면 전날 또는 원하는 날짜의 식단을 한 번에 복사할 수 있어요.</span>
+          </div>
+        </div>
+        <div className="meal-copy-actions">
+          <form action={copyDayMealsAction}>
+            <input type="hidden" name="sourceDate" value={previousDate} />
+            <input type="hidden" name="targetDate" value={date} />
+            <button
+              type="submit"
+              className="secondary-button"
+              disabled={previousDayRecords.length === 0}
+            >
+              {previousDayRecords.length > 0
+                ? `${formatShortDate(previousDate)} 식단 ${previousDayRecords.length}개 그대로 가져오기`
+                : `${formatShortDate(previousDate)} 기록 없음`}
+            </button>
+          </form>
+          <form action={copyDayMealsAction} className="meal-copy-custom-form">
+            <input type="hidden" name="targetDate" value={date} />
+            <label htmlFor="copy-source-date" className="sr-only">
+              복사할 날짜 선택
+            </label>
+            <input
+              id="copy-source-date"
+              name="sourceDate"
+              type="date"
+              min="2000-01-01"
+              max="2100-12-31"
+              defaultValue={previousDate}
+              required
+            />
+            <button type="submit" className="secondary-button">
+              선택 날짜 복사
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <NaturalMealAssistant
+        date={date}
+        favorites={favorites}
+        searchAvailable={Boolean(process.env.FOOD_NUTRITION_API_KEY?.trim())}
+      />
+
       {records.length ? <div className="meal-set-day-action"><SaveMealSetForm date={date} scope="day" /></div> : null}
       <div className="meal-workspace">
         <MealForm
@@ -152,7 +222,24 @@ export default async function MealsPage({ searchParams }: Props) {
                 <div className="section-heading"><h3 id={`meal-group-${type}-heading`}>{label}</h3><span>{formatNumber(total.calories)} kcal</span></div>
                 {meals.length ? <ul className="meal-record-list">{meals.map((meal) => (
                   <li key={meal.id}>
-                    <div className="meal-record-name"><strong>{meal.name}</strong><span>{formatNumber(meal.amount)} {foodUnits[meal.unit]}</span></div>
+                    <div className="meal-record-name">
+                      <strong>{meal.name}</strong>
+                      <div className="meal-record-head-actions">
+                        <span>{formatNumber(meal.amount)} {foodUnits[meal.unit]}</span>
+                        <form action={deleteMealAction}>
+                          <input type="hidden" name="mealId" value={meal.id} />
+                          <input type="hidden" name="date" value={date} />
+                          <button
+                            type="submit"
+                            className="meal-delete-btn"
+                            aria-label={`${meal.name} 기록 삭제`}
+                          >
+                            <TrashIcon size={13} />
+                            <span>삭제</span>
+                          </button>
+                        </form>
+                      </div>
+                    </div>
                     <dl className="meal-record-nutrients">
                       <div><dt>칼로리</dt><dd>{formatNumber(meal.totals.calories)} kcal</dd></div>
                       <div><dt>탄수화물</dt><dd>{formatNumber(meal.totals.carbs)} g</dd></div>

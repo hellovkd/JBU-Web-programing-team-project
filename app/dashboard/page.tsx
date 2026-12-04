@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AchievementsPanel } from "@/features/achievements/components/AchievementsPanel";
+import { getUserAchievements } from "@/features/achievements/lib/achievements";
+import { DailyWellnessCard } from "@/features/daily-log/components/DailyWellnessCard";
+import { getDailyLog } from "@/features/daily-log/lib/dailyLogs";
 import { CoachHeroCard } from "@/features/integration/components/CoachBear";
 import {
   ArrowUpRightIcon,
@@ -9,6 +13,7 @@ import {
 } from "@/features/integration/components/Icons";
 import { MealSuggestions } from "@/features/food-recommendations/components/MealSuggestions";
 import { getDashboardCoachBriefing } from "@/features/integration/lib/coachTips";
+import { getMealSets } from "@/features/meal-management/lib/mealSets";
 import { getFavoriteFoods } from "@/features/nutrition-tracking/lib/favoriteFoods";
 import { goals } from "@/features/personal-goals/lib/macroCalculator";
 import { getMacroRecords, resolveUserTarget } from "@/features/personal-goals/lib/macroRecords";
@@ -32,15 +37,27 @@ export default async function DashboardPage() {
   if (!user) redirect("/login?next=/dashboard");
 
   const today = getTodayDate();
-  const [favorites, calculations, statsBundle] = await Promise.all([
+  const [favorites, calculations, statsBundle, todayDailyLog, mealSets] = await Promise.all([
     getFavoriteFoods(user.id),
     getMacroRecords(user.id),
     getMealStatsBundle(user.id, 7, today),
+    getDailyLog(user.id, today),
+    getMealSets(user.id),
   ]);
 
   const records = statsBundle.dayRecords;
   const consumed = sumNutrition(records.map((record) => record.totals));
   const { condition, target, bmr, tdee } = resolveUserTarget(calculations[0], user.bodySpec);
+
+  const achievements = await getUserAchievements(user.id, {
+    today,
+    target,
+    favoritesCount: favorites.length,
+    setsCount: mealSets.length,
+    recipesCount: favorites.filter((food) => food.isRecipe).length,
+    todayWaterMl: todayDailyLog.waterMl,
+    waterGoalMl: todayDailyLog.waterGoalMl,
+  });
 
   const goalLabel = condition ? goals[condition.goal].label : undefined;
   const goalBadge = condition
@@ -99,6 +116,18 @@ export default async function DashboardPage() {
         tag={briefing.tag}
         goalBadge={goalBadge}
         calorieSummary={calorieSummary}
+        achievementSummary={{
+          currentStreak: achievements.currentStreak,
+          unlockedCount: achievements.unlockedCount,
+          totalBadges: achievements.totalBadges,
+          loggedToday: achievements.loggedToday,
+          celebrationHeadline: achievements.celebrationHeadline,
+        }}
+      />
+
+      <DailyWellnessCard
+        initialLog={todayDailyLog}
+        referenceWeight={condition?.weight}
       />
 
       <MealSuggestions
@@ -313,6 +342,8 @@ export default async function DashboardPage() {
           </section>
         </div>
       </div>
+
+      <AchievementsPanel summary={achievements} />
     </main>
   );
 }

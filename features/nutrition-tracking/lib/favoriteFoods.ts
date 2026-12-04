@@ -1,14 +1,23 @@
 import { connectDB } from "@/features/integration/lib/mongodb";
-import { validateFoodInput, type FoodInput } from "@/features/nutrition-tracking/lib/mealNutrition";
+import {
+  foodUnits,
+  validateFoodInput,
+  type FoodInput,
+  type Nutrients,
+} from "@/features/nutrition-tracking/lib/mealNutrition";
 import { FavoriteFood as FavoriteFoodModel } from "@/features/nutrition-tracking/models/FavoriteFood";
 
 export type SavedFavoriteFood = FoodInput & {
   id: string;
+  isRecipe: boolean;
+  recipeSummary: string;
   createdAt: string;
 };
 
 type FavoriteFoodDocument = FoodInput & {
   _id: unknown;
+  isRecipe?: boolean;
+  recipeSummary?: string;
   createdAt: Date;
 };
 
@@ -25,6 +34,8 @@ function toFavoriteFood(doc: FavoriteFoodDocument): SavedFavoriteFood {
       protein: doc.nutrients.protein,
       fat: doc.nutrients.fat,
     },
+    isRecipe: Boolean(doc.isRecipe),
+    recipeSummary: typeof doc.recipeSummary === "string" ? doc.recipeSummary : "",
     createdAt: doc.createdAt.toISOString(),
   };
 }
@@ -60,5 +71,114 @@ export async function createFavoriteFood(
       fat: input.nutrients.fat,
     },
   });
+  return toFavoriteFood(doc as unknown as FavoriteFoodDocument);
+}
+
+export async function updateFavoriteFood(
+  userId: string,
+  id: string,
+  input: FoodInput,
+): Promise<SavedFavoriteFood | null> {
+  if (!/^[a-f\d]{24}$/i.test(id)) return null;
+  const error = validateFoodInput(input);
+  if (error) throw new Error(error);
+  await connectDB();
+  const doc = await FavoriteFoodModel.findOneAndUpdate(
+    { _id: id, userId },
+    {
+      $set: {
+        name: input.name.trim(),
+        baseAmount: input.baseAmount,
+        unit: input.unit,
+        nutrients: {
+          calories: input.nutrients.calories,
+          carbs: input.nutrients.carbs,
+          protein: input.nutrients.protein,
+          fat: input.nutrients.fat,
+        },
+      },
+    },
+    { new: true },
+  ).lean();
+  return doc ? toFavoriteFood(doc as unknown as FavoriteFoodDocument) : null;
+}
+
+export async function deleteFavoriteFood(
+  userId: string,
+  id: string,
+): Promise<boolean> {
+  if (!/^[a-f\d]{24}$/i.test(id)) return false;
+  await connectDB();
+  const result = await FavoriteFoodModel.deleteOne({ _id: id, userId });
+  return result.deletedCount > 0;
+}
+
+export async function createRecipeFavoriteFood(
+  userId: string,
+  recipe: {
+    name: string;
+    servings: number;
+    ingredients: Array<FoodInput & { amount: number }>;
+  },
+): Promise<SavedFavoriteFood> {
+  const cleanName = recipe.name.trim();
+  if (!cleanName || cleanName.length > 80) {
+    throw new Error("레시피 이름은 1~80자로 입력해주세요.");
+  }
+  if (!Number.isFinite(recipe.servings) || recipe.servings < 0.5 || recipe.servings > 50) {
+    throw new Error("완성 인분 수는 0.5~50 범위로 입력해주세요.");
+  }
+  if (recipe.ingredients.length < 2 || recipe.ingredients.length > 15) {
+    throw new Error("레시피 재료는 2~15개 사이로 구성해주세요.");
+  }
+
+  const total: Nutrients = { calories: 0, carbs: 0, protein: 0, fat: 0 };
+  for (const ing of recipe.ingredients) {
+    const foodErr = validateFoodInput(ing);
+    if (foodErr) throw new Error(foodErr);
+    if (!Number.isFinite(ing.amount) || ing.amount <= 0 || ing.amount > 5000) {
+      throw new Error("재료 사용량을 올바르게 입력해주세요.");
+    }
+    const ratio = ing.amount / ing.baseAmount;
+    total.calories += ing.nutrients.calories * ratio;
+    total.carbs += ing.nutrients.carbs * ratio;
+    total.protein += ing.nutrients.protein * ratio;
+    total.fat += ing.nutrients.fat * ratio;
+  }
+
+  const roundOne = (val: number) => Math.round(val * 10) / 10;
+  const perServing: Nutrients = {
+    calories: roundOne(total.calories / recipe.servings),
+    carbs: roundOne(total.carbs / recipe.servings),
+    protein: roundOne(total.protein / recipe.servings),
+    fat: roundOne(total.fat / recipe.servings),
+  };
+
+  if (
+    [perServing.calories, perServing.carbs, perServing.protein, perServing.fat].some(
+      (value) => !Number.isFinite(value) || value < 0 || value > 100000,
+    )
+  ) {
+    throw new Error("레시피 1인분 영양성분이 허용 범위를 벗어났습니다.");
+  }
+
+  const parts = recipe.ingredients
+    .slice(0, 3)
+    .map((ing) => `${ing.name.trim()} ${ing.amount}${foodUnits[ing.unit]}`);
+  const extraCount = recipe.ingredients.length - parts.length;
+  const rawSummary = extraCount > 0 ? `${parts.join(", ")} 외 ${extraCount}개` : parts.join(", ");
+  const recipeSummary = rawSummary.slice(0, 200);
+
+  await connectDB();
+  const doc = await FavoriteFoodModel.create({
+    userId,
+    name: cleanName,
+    baseAmount: 1,
+    unit: "serving",
+    nutrients: perServing,
+    isRecipe: true,
+    recipeSummary,
+  });
+
   return toFavoriteFood(doc as unknown as FavoriteFoodDocument);
 }
