@@ -72,10 +72,19 @@ export async function loginAction(formData: FormData) {
   try {
     await signIn("credentials", { email, password, redirectTo: next });
   } catch (error) {
-    if (error instanceof AuthError)
-      redirect(
-        `/login?error=${error.type === "CredentialsSignin" ? "credentials" : "database"}&next=${encodeURIComponent(next)}`,
-      );
+    if (error instanceof AuthError) {
+      const errorCode =
+        error.type === "CredentialsSignin" && "code" in error
+          ? error.code
+          : undefined;
+      const loginError =
+        errorCode === "ratelimited"
+          ? "ratelimited"
+          : error.type === "CredentialsSignin"
+            ? "credentials"
+            : "database";
+      redirect("/login?error=" + loginError + "&next=" + encodeURIComponent(next));
+    }
     throw error;
   }
 }

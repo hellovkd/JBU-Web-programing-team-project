@@ -9,15 +9,18 @@ import { safeReturnTo } from "@/features/integration/lib/authValidation";
 import { SubmitButton } from "@/features/integration/components/SubmitButton";
 
 type Props = {
-  searchParams: Promise<{ error?: string; notice?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; code?: string; notice?: string; next?: string }>;
 };
 export const metadata = { title: "로그인" };
 
 // searchParams로 오류를 표시하고 form action에 로그인 액션을 연결합니다.
 export default async function LoginPage({ searchParams }: Props) {
-  const { error, notice, next: nextValue } = await searchParams;
+  const { error, code, notice, next: nextValue } = await searchParams;
   const next = safeReturnTo(nextValue);
   const configured = authenticationConfigured();
+  const rateLimited =
+    error === "ratelimited" ||
+    (error === "CredentialsSignin" && code === "ratelimited");
   if (configured && (await auth())?.user) redirect(next);
   // 로그인 기능과 상태 안내는 유지하고 장식용 소개 문구를 줄여 폼을 바로 보여줍니다.
   return (
@@ -61,9 +64,11 @@ export default async function LoginPage({ searchParams }: Props) {
         ) : null}
         {error && error !== "config" ? (
           <p className="notice error-notice" role="alert">
-            {error === "database"
-              ? "로그인 요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요."
-              : "이메일 또는 비밀번호가 올바르지 않습니다."}
+            {rateLimited
+              ? "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요."
+              : error === "database"
+                ? "로그인 요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요."
+                : "이메일 또는 비밀번호가 올바르지 않습니다."}
           </p>
         ) : null}
         <form action={loginAction} className="auth-form">
