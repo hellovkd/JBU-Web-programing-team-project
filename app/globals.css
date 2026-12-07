@@ -4978,23 +4978,7 @@ button.nutrient-gap-card:hover {
   margin-top: 12px;
 }
 
-/* ── 통계 체중·수분 비교 & CSV 내보내기 & PWA 설치 ──────────────────────── */
-.stats-export-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.stats-export-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 6px 12px;
-  font-size: 13px;
-}
-
+/* ── 통계 체중·수분 비교 & PWA 설치 ──────────────────────── */
 .stats-wellness-compare {
   padding: clamp(18px, 3vw, 24px);
   margin: 22px 0;
@@ -5207,10 +5191,6 @@ button.nutrient-gap-card:hover {
 
   .natural-meal-form {
     flex-direction: column;
-  }
-
-  .stats-export-group {
-    margin-left: 0;
   }
 
   .meal-date-toolbar {

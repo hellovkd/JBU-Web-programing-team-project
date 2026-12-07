@@ -9,7 +9,6 @@ import {
   CalendarIcon,
   ChartBarIcon,
   CheckCircleIcon,
-  DownloadIcon,
   DropletsIcon,
   ScaleIcon,
 } from "@/features/integration/components/Icons";
@@ -219,24 +218,6 @@ export function MealStats({ bundle, metric, target, today }: Props) {
           ))}
         </nav>
 
-        <div className="stats-export-group" aria-label="CSV 내보내기">
-          <a
-            href={`/api/meals/export?days=${days}&date=${anchorDate}&mode=summary`}
-            download
-            className="secondary-button stats-export-btn"
-          >
-            <DownloadIcon size={14} />
-            <span>일별 요약 CSV</span>
-          </a>
-          <a
-            href={`/api/meals/export?days=${days}&date=${anchorDate}&mode=detailed`}
-            download
-            className="secondary-button stats-export-btn"
-          >
-            <DownloadIcon size={14} />
-            <span>상세 식단 CSV</span>
-          </a>
-        </div>
       </div>
 
       {/* 핵심 KPI 카드 */}
